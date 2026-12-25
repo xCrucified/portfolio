@@ -1,9 +1,11 @@
+import CloseButton from "@/components/shared/closeButton";
+import Icon from "@/components/shared/icon";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/imports";
 
 interface Props {
   className?: string;
-  onClose?: () => void;
+  onClose: () => void;
   services?: Service[];
 }
 
@@ -23,7 +25,7 @@ export const ServiceCard: React.FC<Props> = ({
   return (
     <section
       className={cn(
-        "flex flex-col md:min-w-130 md:min-h-[34vh] text-zinc-100 p-3 sm:p-4 overflow-hidden modal-bg select-none",
+        "flex w-full min-h-0 flex-col p-3 sm:p-4 text-zinc-100 modal-bg",
         className
       )}
     >
@@ -31,18 +33,10 @@ export const ServiceCard: React.FC<Props> = ({
         <Label className="text-sm font-semibold tracking-widest uppercase text-zinc-400 sm:text-base">
           Services
         </Label>
-        {onClose && (
-          <button
-            className="w-7 h-7 sm:w-8 sm:h-8 border border-white/20 flex justify-center items-center rounded-md cursor-pointer transition-colors hover:bg-white/5"
-            onClick={onClose}
-            aria-label="Close modal"
-          >
-            <img src="/images/x.svg" draggable={false} alt="close" className="w-4 h-4" />
-          </button>
-        )}
+        <CloseButton onClose={onClose} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 bg-[#110c17]/60 p-3 sm:p-5 rounded-xl border border-white/5 flex-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 bg-[#110c17]/60 p-3 sm:p-5 rounded-xl border border-white/5 flex-1 min-h-0 scroll-area">
         {displayServices.map((service, idx) => (
           <div
             key={idx}
@@ -55,19 +49,14 @@ export const ServiceCard: React.FC<Props> = ({
               <>
                 {service.icon && (
                   <div className="flex items-center justify-center p-2 rounded-md bg-white/5 border border-white/5 mb-2 shrink-0">
-                    <img
-                      draggable={false}
-                      src={service.icon}
-                      alt={service.title}
-                      className="h-6 w-6 object-contain"
-                    />
+                    <Icon file={service.icon} />
                   </div>
                 )}
                 <div className="flex flex-col gap-1 min-w-0 w-full">
-                  <h3 className="text-sm sm:text-base font-medium text-zinc-100 truncate">
+                  <h3 className="text-sm sm:text-base font-medium text-zinc-100">
                     {service.title}
                   </h3>
-                  <p className="text-xs text-zinc-400 font-light leading-relaxed line-clamp-3">
+                  <p className="text-xs text-zinc-400 font-light leading-relaxed">
                     {service.description}
                   </p>
                 </div>

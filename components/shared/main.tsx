@@ -1,363 +1,224 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import { motion, AnimatePresence } from "framer-motion";
-
 import DraggableDiv from "./dragElement";
-import ProjectsModalWindow from "./sections/ProjectsModal";
-import ServicesModalWindow from "./sections/ServicesModal";
-import SkillsModalWindow from "./sections/SkillsModal";
-import ExperienceModalWindow from "./sections/ExperienceModal";
+import Icon from "./icon";
+import Window from "./window";
 import AboutMeModalWindow from "./sections/AboutMeModal";
-import ContactModalWindow from "./sections/ContactModal";
-import ResumeModalWindow from "./sections/ResumeModal";
 
-interface Props {
-  className?: string;
-}
-
-const popIn = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  transition: { duration: 0.6 },
+const loaders = {
+  Projects: () => import("./sections/ProjectsModal"),
+  Services: () => import("./sections/ServicesModal"),
+  Skills: () => import("./sections/SkillsModal"),
+  Experience: () => import("./sections/ExperienceModal"),
+  Contact: () => import("./sections/ContactModal"),
+  Resume: () => import("./sections/ResumeModal"),
 };
 
-const panels = [
-  {
-    id: "Projects",
-    label: "Projects",
-    icon: "/images/projects.svg",
-    isLeft: true,
-  },
-  {
-    id: "Services",
-    label: "Services",
-    icon: "/images/services.svg",
-    isLeft: true,
-  },
-  { id: "Skills", label: "Skills", icon: "/images/skills.svg", isLeft: true },
-  {
-    id: "Experience",
-    label: "Experience",
-    icon: "/images/experience.svg",
-    isLeft: true,
-  },
-  {
-    id: "Contact",
-    label: "Contact",
-    icon: "/images/contact.svg",
-    isLeft: false,
-  },
-  { id: "Resume", label: "Resume", icon: "/images/resume.svg", isLeft: false },
-] as const;
-
-const menuItems = [
-  {
-    id: "github",
-    link: "https://github.com/xCrucified",
-    icon: "/images/github.svg",
-  },
-  {
-    id: "instagram",
-    link: "https://www.instagram.com/xsyhe_/",
-    icon: "/images/instagram.svg",
-  },
-  {
-    id: "telegram",
-    link: "https://web.telegram.org/k/#@x1Crucified",
-    icon: "/images/telegram.svg",
-  },
-  {
-    id: "linkedin",
-    link: "https://www.linkedin.com/in/mxxknk/",
-    icon: "/images/linkedin.svg",
-  },
-] as const;
+type TabKey = keyof typeof loaders;
+type TabData = { id: TabKey; isLeft: boolean; order: number; closing: boolean };
 
 const tabs = {
-  Projects: ProjectsModalWindow,
-  Services: ServicesModalWindow,
-  Skills: SkillsModalWindow,
-  Experience: ExperienceModalWindow,
-  Contact: ContactModalWindow,
-  Resume: ResumeModalWindow,
-} as const;
+  Projects: dynamic(loaders.Projects),
+  Services: dynamic(loaders.Services),
+  Skills: dynamic(loaders.Skills),
+  Experience: dynamic(loaders.Experience),
+  Contact: dynamic(loaders.Contact),
+  Resume: dynamic(loaders.Resume),
+};
 
-type TabKey = keyof typeof tabs;
-type TabData = { id: TabKey; isLeft: boolean; orderId: number };
+const panels: { id: TabKey; icon: string; isLeft: boolean }[] = [
+  { id: "Projects", icon: "projects.svg", isLeft: true },
+  { id: "Services", icon: "services.svg", isLeft: true },
+  { id: "Skills", icon: "skills.svg", isLeft: true },
+  { id: "Experience", icon: "experience.svg", isLeft: false },
+  { id: "Contact", icon: "contact.svg", isLeft: false },
+  { id: "Resume", icon: "resume.svg", isLeft: false },
+];
 
-export const Main: React.FC<Props> = ({ className }) => {
+const menuItems = [
+  { label: "GitHub", link: "https://github.com/xCrucified", icon: "github.svg" },
+  { label: "Instagram", link: "https://www.instagram.com/xsyhe_/", icon: "instagram.svg" },
+  { label: "Telegram", link: "https://web.telegram.org/k/#@x1Crucified", icon: "telegram.svg" },
+  { label: "LinkedIn", link: "https://www.linkedin.com/in/mxxknk/", icon: "linkedin.svg" },
+];
+
+const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
+
+export const Main: React.FC = () => {
+  // Last item is the window on top.
   const [openTabs, setOpenTabs] = useState<TabData[]>([]);
-  const [isMobile, setIsMobile] = useState(false);
-  const [inOpen, setInOpen] = useState(true);
+  const [dockOpen, setDockOpen] = useState(true);
 
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
+  const closeTab = useCallback((id: TabKey) => {
+    setOpenTabs((prev) => prev.map((t) => (t.id === id ? { ...t, closing: true } : t)));
   }, []);
 
-  const handleTabChange = (tab: TabKey, isLeft: boolean) => {
+  const removeTab = useCallback((id: TabKey) => {
+    setOpenTabs((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const focusTab = useCallback((id: TabKey) => {
     setOpenTabs((prev) => {
-      const exists = prev.some((t) => t.id === tab);
-      if (exists) {
-        return prev.filter((t) => t.id !== tab);
-      } else {
-        if (isMobile) {
-          return [{ id: tab, isLeft, orderId: 0 }];
-        }
-        
-        const currentPanelTabsCount = prev.filter(
-          (t) => t.isLeft === isLeft,
-        ).length;
-        return [...prev, { id: tab, isLeft, orderId: currentPanelTabsCount }];
+      if (prev.at(-1)?.id === id) return prev;
+      const target = prev.find((t) => t.id === id);
+      return target ? [...prev.filter((t) => t.id !== id), target] : prev;
+    });
+  }, []);
+
+  const toggleTab = (id: TabKey, isLeft: boolean) => {
+    const desktop = window.matchMedia("(min-width: 64rem)").matches;
+    setOpenTabs((prev) => {
+      const current = prev.find((t) => t.id === id);
+      if (current && !current.closing) {
+        return prev.map((t) => (t.id === id ? { ...t, closing: true } : t));
       }
+      const others = prev.filter((t) => t.id !== id);
+      const sameSide = others.filter((t) => t.isLeft === isLeft && !t.closing);
+      let order = 0;
+      while (sameSide.some((t) => t.order === order)) order++;
+      return [...(desktop ? others : []), { id, isLeft, order, closing: false }];
     });
   };
 
-  const focusTab = (tabId: TabKey) => {
-    setOpenTabs((prev) => {
-      const target = prev.find((t) => t.id === tabId);
-      if (!target) return prev;
-      return [...prev.filter((t) => t.id !== tabId), target];
-    });
+  // Escape closes the top window only.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpenTabs((prev) => {
+        const top = prev.findLast((t) => !t.closing);
+        return top ? prev.map((t) => (t === top ? { ...t, closing: true } : t)) : prev;
+      });
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Fetch the window code once the page is idle, so the first click opens instantly.
+  useEffect(() => {
+    const load = () => Object.values(loaders).forEach((l) => void l().catch(() => {}));
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(load, 2000);
+    return () => clearTimeout(id);
+  }, []);
+
+  const renderPanelButton = (item: (typeof panels)[number], index: number) => {
+    const isActive = openTabs.some((t) => t.id === item.id && !t.closing);
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => toggleTab(item.id, item.isLeft)}
+        aria-expanded={isActive}
+        style={delay(150 + index * 60)}
+        className="panel-button enter-up flex min-w-0 cursor-pointer flex-col items-center gap-1.5 md:gap-2"
+      >
+        <span
+          className={cn(
+            "section flex h-11 w-11 items-center justify-center md:h-13 md:w-14 2xl:h-16 2xl:w-17 short:h-10 short:w-11",
+            isActive && "is-active",
+          )}
+        >
+          <Icon file={item.icon} className="h-6 w-6 md:h-8 md:w-8" />
+        </span>
+        <Label className="cursor-pointer text-[10px] font-light opacity-85 min-[400px]:text-xs md:text-base lg:text-lg short:text-xs">
+          {item.id}
+        </Label>
+      </button>
+    );
   };
 
   return (
-    <div
-      className={cn(
-        className,
-        "fixed inset-0 top-17 md:top-21.25 max-lg:top-20 flex justify-center items-center w-full overflow-hidden box-border select-none",
-      )}
-    >
-      <div className="flex w-[95%] md:w-[90%] h-full md:h-[83vh] justify-between relative items-center box-border">
-        {/* left panel buttons */}
-        <div className="flex flex-col gap-10 h-full font-light max-md:hidden z-20">
-          {panels.slice(0, 3).map((item) => (
-            <motion.button
-              initial={popIn.initial}
-              animate={popIn.animate}
-              transition={popIn.transition}
-              key={item.id}
-              onClick={() => handleTabChange(item.id as TabKey, true)}
-              className="flex items-center gap-2 p-1 flex-col w-[55px] h-[50px] section cursor-pointer"
-            >
-              <img
-                draggable={false}
-                src={item.icon}
-                alt={item.label}
-                className="w-full h-full p-2"
-              />
-              <Label className="text-lg font-light opacity-85 cursor-pointer">
-                {item.id}
-              </Label>
-            </motion.button>
-          ))}
+    <>
+      <main className="relative mx-auto flex min-h-0 w-full max-w-[120rem] flex-1 flex-col gap-3 px-3 pt-3 md:flex-row md:justify-between md:gap-6 md:px-6 md:pt-7 lg:px-[4vw] short:pt-2">
+        {/* Phone: one row above the card. Tablet and up: a column on each side. */}
+        <nav aria-label="Sections" className="grid shrink-0 grid-cols-6 md:contents">
+          <div className="contents md:flex md:w-24 md:shrink-0 md:flex-col md:gap-6 short:gap-2">
+            {panels.slice(0, 3).map(renderPanelButton)}
+          </div>
+          <div className="contents md:order-3 md:flex md:w-24 md:shrink-0 md:flex-col md:gap-6 short:gap-2">
+            {panels.slice(3).map((item, i) => renderPanelButton(item, i + 3))}
+          </div>
+        </nav>
+
+        <div className="flex min-h-0 min-w-0 flex-1 justify-center md:order-2">
+          <DraggableDiv className="flex h-full w-full max-w-2xl md:h-auto md:max-h-full md:self-start 2xl:max-w-3xl">
+            <AboutMeModalWindow className="enter-scale" />
+          </DraggableDiv>
         </div>
 
-        {/* center context */}
-        <div className="flex-1 h-full relative flex justify-start box-border">
-          {/* left tabs windows */}
-          <div className="absolute w-1/2 h-full z-1005 pointer-events-none">
-            {openTabs
-              .filter((tab) => tab.isLeft)
-              .map((tab) => {
-                const Component = tabs[tab.id];
-                const globalIndex = openTabs.findIndex((t) => t.id === tab.id);
+        {/* Windows */}
+        <div className="lg:pointer-events-none lg:absolute lg:inset-x-[calc(4vw+7rem)] lg:bottom-0 lg:top-7 lg:z-10">
+          {/* Fixed DOM order: moving a node on focus would replay its opening animation */}
+          {panels.map(({ id }) => {
+            const tab = openTabs.find((t) => t.id === id);
+            if (!tab) return null;
+            const Component = tabs[id];
+            return (
+              <Window
+                key={tab.id}
+                title={tab.id}
+                isLeft={tab.isLeft}
+                order={tab.order}
+                zIndex={openTabs.indexOf(tab)}
+                closing={tab.closing}
+                onClose={() => closeTab(tab.id)}
+                onClosed={() => removeTab(tab.id)}
+                onFocus={() => focusTab(tab.id)}
+              >
+                <Component onClose={() => closeTab(tab.id)} />
+              </Window>
+            );
+          })}
+        </div>
+      </main>
 
-                return (
-                  <DraggableDiv key={tab.id}>
-                    <div
-                      onMouseDown={() => focusTab(tab.id)}
-                      className="absolute w-full h-full pointer-events-auto box-border"
-                      style={{
-                        top: isMobile ? "76px" : `${tab.orderId * 40}px`,
-                        left: "0px",
-                        zIndex: 10 + globalIndex,
-                      }}
-                    >
-                      <Component
-                        onClose={() => handleTabChange(tab.id, true)}
-                      />
-                    </div>
-                  </DraggableDiv>
-                );
-              })}
-          </div>
-
-          {/* main footer + mobile panel */}
-          <div className="flex w-full relative pointer-events-none justify-center">
-            <div className="hidden max-md:flex justify-between w-full fixed top-1/6 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1010] px-2 pointer-events-auto">
-              <div className="flex flex-row gap-3 w-auto mx-auto overflow-x-auto py-2 px-3 bg-[#1a131fcc] backdrop-blur-md rounded-xl border border-[#3b3340] shadow-xl">
-                {panels.map((item) => {
-                  const isActive = openTabs.some((t) => t.id === item.id);
-                  return (
-                    <motion.button
-                      initial={popIn.initial}
-                      animate={popIn.animate}
-                      key={item.id}
-                      onClick={() =>
-                        handleTabChange(item.id as TabKey, item.isLeft)
-                      }
-                      className={cn(
-                        "flex items-center justify-center p-2 rounded-lg cursor-pointer w-11 h-11 transition-all",
-                        isActive
-                          ? "bg-[#3b3340] scale-95 border border-[#1FAC71]"
-                          : "bg-[#251b2a50]",
-                      )}
-                    >
-                      <img
-                        draggable={false}
-                        src={item.icon}
-                        alt={item.label}
-                        className="w-6 h-6 object-contain"
-                      />
-                    </motion.button>
-                  );
-                })}
-              </div>
+      {/* Dock */}
+      <div className="enter-up relative flex shrink-0 flex-col items-center px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:py-5 short:py-1.5" style={delay(250)}>
+        <button
+          type="button"
+          onClick={() => setDockOpen((open) => !open)}
+          aria-expanded={dockOpen}
+          aria-label={dockOpen ? "Hide links" : "Show links"}
+          className="flex h-8 cursor-pointer items-center justify-center px-6 md:hidden"
+        >
+          <Icon
+            file="bottom-slide.svg"
+            size={36}
+            className={cn("h-5 transition-transform duration-300", !dockOpen && "rotate-180")}
+          />
+        </button>
+        <div className={cn("dock w-full max-w-95", !dockOpen && "dock-closed")}>
+          <div className="min-h-0 overflow-hidden md:overflow-visible">
+            <div className="menu-container">
+              <a href="/" aria-label="Home" className="dock-link">
+                <Icon file="house.svg" />
+              </a>
+              <span aria-hidden className="h-8 w-px shrink-0 bg-gray-300/15" />
+              {menuItems.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.label}
+                  className="dock-link"
+                >
+                  <Icon file={item.icon} />
+                </a>
+              ))}
             </div>
-
-            {/* main panel (About Me) */}
-            <DraggableDiv className="flex relative md:min-w-xl md:self-start max-md:min-w-110 max-sm:min-w-[20rem] h-[500px] md:h-[600px] max-h-[80vh] max-md:h-[75%] max-md:self-center pointer-events-none">
-              <motion.section
-                key="about-me"
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6, ease: "easeInOut" }}
-                className="flex relative justify-center items-center pointer-events-auto w-full h-full max-w-3xl min-h-0"
-              >
-                <AboutMeModalWindow className="h-full w-full min-h-0" />
-              </motion.section>
-            </DraggableDiv>
-
-            {/* main footer bottom slider */}
-            <motion.section
-              initial={{ opacity: 0, y: 300 }}
-              animate={{ opacity: 1, y: 10 }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-              className="absolute  bottom-4 w-full h-20 z-[2005] flex justify-center items-center pointer-events-auto "
-            >
-              <button
-                onClick={() => setInOpen(!inOpen)}
-                className={cn(
-                  "h-10 absolute bg-[#1a131fcc] opacity-85 backdrop-blur-md rounded-t-xl border border-[#2c2a2d7c] shadow-xl flex items-center justify-center p-2 box-border cursor-pointer transition-all duration-300 md:hidden",
-                  inOpen ? "bottom-20" : " rounded-xl",
-                )}
-              >
-                <img
-                  draggable={false}
-                  src="/bottom-slide.svg"
-                  alt="decor"
-                  className={cn(
-                    "w-10 object-contain pointer-events-none transition-transform duration-300",
-                    !inOpen && "rotate-180",
-                  )}
-                />
-              </button>
-
-              <AnimatePresence>
-                {inOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 50, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 50, scale: 0.95 }}
-                    transition={{ duration: 0.3, ease: "easeInOut" }}
-                    className="flex menu-container box-border"
-                  >
-                    <button
-                      onClick={() => (window.location.href = "/")}
-                      className="flex items-center gap-2 mr-2 p-1 flex-col h-full home-btn w-full cursor-pointer"
-                    >
-                      <img
-                        draggable={false}
-                        src="/images/house.svg"
-                        alt="Home"
-                      />
-                    </button>
-                    <hr className="h-full w-px border-0 bg-gray-300/15" />
-                    {menuItems.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 p-1 flex-col w-full h-full cursor-pointer justify-center"
-                      >
-                        <img
-                          draggable={false}
-                          src={item.icon}
-                          alt={item.id}
-                          className="w-full h-full p-1.5"
-                        />
-                      </a>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.section>
           </div>
-
-          {/* right tabs windows */}
-          <div className="absolute right-30 z-1005 pointer-events-none">
-            {openTabs
-              .filter((tab) => !tab.isLeft)
-              .map((tab) => {
-                const Component = tabs[tab.id];
-                const globalIndex = openTabs.findIndex((t) => t.id === tab.id);
-
-                return (
-                  <DraggableDiv key={tab.id}>
-                    <div
-                      onMouseDown={() => focusTab(tab.id)}
-                      className={cn(
-                        "absolute w-full h-full pointer-events-auto box-border",
-                      )}
-                      style={{
-                        top: isMobile ? "76px" : `${tab.orderId * 40}px`,
-                        right: "0px",
-                        zIndex: 10 + globalIndex,
-                      }}
-                    >
-                      <Component
-                        onClose={() => handleTabChange(tab.id, false)}
-                      />
-                    </div>
-                  </DraggableDiv>
-                );
-              })}
-          </div>
-        </div>
-
-        {/* right panel buttons */}
-        <div className="flex flex-col gap-10 h-full font-light max-md:hidden z-20">
-          {panels.slice(3, 6).map((item) => (
-            <motion.button
-              initial={popIn.initial}
-              animate={popIn.animate}
-              transition={popIn.transition}
-              key={item.id}
-              onClick={() => handleTabChange(item.id as TabKey, false)}
-              className="flex items-center gap-2 p-1 flex-col w-[55px] h-[50px] section cursor-pointer"
-            >
-              <img
-                draggable={false}
-                src={item.icon}
-                alt={item.label}
-                className="w-full h-full p-2"
-              />
-              <Label className="text-lg font-light opacity-85 cursor-pointer">
-                {item.id}
-              </Label>
-            </motion.button>
-          ))}
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

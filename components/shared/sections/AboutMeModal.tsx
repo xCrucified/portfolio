@@ -11,11 +11,11 @@ export const AboutMeModalWindow: React.FC<Props> = ({ className, onClose }) => {
     <InfoCard
       className={cn(
         "modal-bg",
-        "w-full h-auto max-h-[100%] overflow-y-auto box-border",
-        "scrollbar-hide", 
+        "w-full min-h-0",
         className
       )}
-      imageSrc="/images/aboutme2.png"
+      imageSrc="aboutme2.webp"
+      imageAlt="Illustration of Max in a hoodie and white glasses, surrounded by design and code panels"
       textarea={[
         "Hey there! I'm Max — a digital creative who crafts experiences that not only work but resonate. I blend aesthetics with functionality to build interfaces that speak without words.",
         "Passionate about modern web technologies, I thrive on thoughtful UX and animated detail. My toolkit includes React, Next.js, TypeScript, and Tailwind — all backed by a love for minimalism and precision.",

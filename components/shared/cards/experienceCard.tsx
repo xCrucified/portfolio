@@ -1,9 +1,10 @@
+import CloseButton from "@/components/shared/closeButton";
+import { asset } from "@/lib/assets";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/imports";
 import React from "react";
 
 interface Props {
-  imgSrc?: string;
   textarea?: string[];
   className?: string;
   onClose: () => void;
@@ -13,12 +14,11 @@ export const ExperienceCard: React.FC<Props> = ({
   className,
   onClose,
   textarea,
-  imgSrc,
 }) => {
   return (
     <section
       className={cn(
-        "flex flex-col md:min-w-105 md:max-h-[50vh] max-md:h-auto max-md:max-h-[55vh] text-zinc-100 p-3 sm:p-4 max-md:overflow-y-auto modal-bg",
+        "flex w-full min-h-0 flex-col p-3 sm:p-4 text-zinc-100 modal-bg",
         className
       )}
     >
@@ -26,35 +26,21 @@ export const ExperienceCard: React.FC<Props> = ({
         <Label className="text-sm font-semibold tracking-widest uppercase text-zinc-400 sm:text-base">
           Experiences
         </Label>
-        <button
-          className="w-7 h-7 sm:w-8 sm:h-8 border border-white/20 flex justify-center bg-[#1a131f] rounded-md items-center cursor-pointer transition-colors hover:bg-white/5"
-          onClick={onClose}
-          aria-label="Close modal"
-        >
-          <img draggable={false} src="/images/x.svg" alt="close" className="w-4 h-4" />
-        </button>
+        <CloseButton onClose={onClose} />
       </div>
 
-      <div className="bg-[#110c17]/60 w-full h-full rounded-xl p-3 sm:p-5 overflow-y-auto custom-scrollbar flex-1 min-h-0">
+      <div className="bg-[#110c17]/60 w-full h-full rounded-xl p-3 sm:p-5 scroll-area flex-1 min-h-0">
         <div className="w-full mb-5 aspect-video rounded-lg overflow-hidden bg-zinc-900 border border-white/5">
-          {imgSrc ? (
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              draggable={false}
-              src={"/images/experiencePanel.mp4"}
-              className="w-full h-full object-cover pointer-events-none"
-            />
-          ) : (
-            <img
-              src={"/images/experiencePanel.png"}
-              alt="experience"
-              draggable={false}
-              className="w-full h-full object-cover pointer-events-none"
-            />
-          )}
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            poster={asset("experiencePanel.webp")}
+            src={asset("experiencePanel.mp4")}
+            className="w-full h-full object-cover pointer-events-none"
+          />
         </div>
 
         <div className="w-full">
