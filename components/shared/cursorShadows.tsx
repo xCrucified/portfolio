@@ -1,34 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
+/** Soft glow that follows the mouse. Writes to the DOM directly, so moving never re-renders React. */
 export default function CursorShadow() {
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isSafari, setIsSafari] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const ua = navigator.userAgent;
-    setIsSafari(/^((?!chrome|android).)*safari/i.test(ua));
-    if (isSafari) {
-      document.body.style.cursor = "none";
-    }
-    const moveHandler = (e: MouseEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+    let frame = 0;
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = ref.current;
+        if (!el) return;
+        el.style.opacity = "1";
+        el.style.transform = `translate3d(${e.clientX - 120}px, ${e.clientY - 120}px, 0)`;
+      });
     };
-    window.addEventListener("mousemove", moveHandler);
-    return () => window.removeEventListener("mousemove", moveHandler);
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", move);
+    };
   }, []);
 
-  return (
-    <div
-      className="pointer-events-none fixed top-0 left-0 bg-white/10 z-9999"
-      style={{
-        transform: `translate(${position.x - 20}px, ${position.y - 20}px)`,
-        transition: "transform 0.05s ease",
-        boxShadow: isSafari
-          ? "none"
-          : "20px 15px 81px 32px rgba(255,255,255,0.13)",
-      }}
-    />
-  );
+  return <div ref={ref} aria-hidden className="cursor-glow" />;
 }

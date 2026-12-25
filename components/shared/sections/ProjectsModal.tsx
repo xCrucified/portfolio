@@ -1,13 +1,12 @@
-'use client';
+"use client";
 
-import { cn } from "@/lib/imports";
-import ProjectCard from "../cards/projectCard";
 import { useEffect, useState } from "react";
+import ProjectCard, { type Project } from "../cards/projectCard";
 
-interface GitHubProject {
+interface Repo {
   name: string;
-  description: string;
-  image?: string;
+  description: string | null;
+  default_branch: string;
 }
 
 interface Props {
@@ -15,68 +14,44 @@ interface Props {
   onClose: () => void;
 }
 
-export const ProjectsModalWindow: React.FC<Props> = ({
-  className,
-  onClose,
-}) => {
-  const [projects, setProjects] = useState<GitHubProject[]>([]);
-  const api = "https://api.github.com/users/xCrucified/repos";
-  const [loading, setLoading] = useState(true);
+const API = "https://api.github.com/users/xCrucified/repos";
+const HIDDEN = ["xCrucified", "portfolio"];
+
+// Kept between openings, so GitHub is asked only once per visit.
+let cache: Project[] | null = null;
+
+export const ProjectsModalWindow: React.FC<Props> = ({ className, onClose }) => {
+  const [projects, setProjects] = useState<Project[] | null>(cache);
+
   useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const response = await fetch(api);
-        if (!response.ok) throw new Error("Network response was not ok");
-        const data: GitHubProject[] = await response.json();
+    if (cache) return;
+    const controller = new AbortController();
 
-        const formattedProjects = data.map((repo) => ({
-          name: repo.name,
-          description: repo.description ?? "No description available.",
-          image:
-            `https://raw.githubusercontent.com/xCrucified/${repo.name}/master/${repo.name}.png` ||
-            `https://raw.githubusercontent.com/xCrucified/${repo.name}/main/${repo.name}.png`,
-        }));
-
-        setProjects(formattedProjects);
-      } catch (error) {
+    fetch(API, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`GitHub responded with ${res.status}`);
+        return res.json() as Promise<Repo[]>;
+      })
+      .then((repos) => {
+        cache = repos
+          .filter((repo) => !HIDDEN.includes(repo.name))
+          .map((repo) => ({
+            title: repo.name,
+            description: repo.description ?? "No description available.",
+            image: `https://raw.githubusercontent.com/xCrucified/${repo.name}/${repo.default_branch}/${repo.name}.png`,
+          }));
+        setProjects(cache);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
         console.error("Fetch error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+        setProjects([]);
+      });
 
-    fetchProjects();
+    return () => controller.abort();
+  }, []);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose, api]);
-
-  if (loading) return <p>Loading projects...</p>;
-
-  return (
-    <div className={cn("md:w-full md:h-full max-md:fixed max-md:inset-0 max-md:z-[9999] max-md:bg-black/50 max-md:backdrop-blur-sm max-md:flex max-md:items-center max-md:justify-center pointer-events-auto", className)}>
-      <ProjectCard
-        className="md:h-full md:w-full max-md:w-[95%] max-md:h-auto max-md:max-h-[50vh] max-md:overflow-y-auto"
-        projects={projects
-          .map((project, index) => ({
-            key: index,
-            title: project.name,
-            image: project.image,
-            description: project.description,
-          }))
-          .filter((project) => project.title !== "xCrucified" && project.title !== "portfolio")}
-        onClose={onClose}
-      />
-    </div>
-  );
+  return <ProjectCard className={className} projects={projects} onClose={onClose} />;
 };
 
 export default ProjectsModalWindow;

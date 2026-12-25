@@ -1,89 +1,37 @@
-"use client";
-
-import { cn } from "@/lib/imports";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import Image from "next/image";
+import { asset } from "@/lib/assets";
 import { Label } from "../ui/label";
-import { motion } from "framer-motion";
+import Clock from "./clock";
+import Icon from "./icon";
 
-interface Props {
-  className?: string;
-}
-
-export const Header: React.FC<Props> = ({ className }) => {
-  return (
-    <motion.header
-      initial={{ opacity: 0, y: -90 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="grid grid-cols-3 items-center px-6
-  h-21.25 
-  header 
-  border-b-2 border-[#382c3e] 
-  fixed top-0 inset-x-0 z-1000 
-  box-border
-  rounded-b-lg 
-  shadow-lg shadow-black/20
-  max-md:flex max-md:justify-between max-md:h-17 max-md:px-4"
-    >
-      <div className="flex items-center gap-2 justify-start max-md:whitespace-nowrap">
-        <Avatar className="h-13.75 w-14.25 max-md:h-10 max-md:w-10 rounded-md">
-          <AvatarImage src="/images/owner3.png" />
-          <AvatarFallback>MK</AvatarFallback>
-        </Avatar>
-        <div className="flex flex-col ml-2">
-          <Label className="opacity-75 text-md max-md:text-sm">
-            Max Kononchuk
-          </Label>
-          <Label className="opacity-55 text-sm max-md:text-xs">
-            Software developer
-          </Label>
-        </div>
+export const Header: React.FC = () => (
+  <header className="header enter-down relative z-20 flex h-17 shrink-0 items-center justify-between rounded-b-lg border-b-2 border-[#382c3e] px-4 shadow-lg shadow-black/20 md:grid md:h-21 md:grid-cols-3 md:px-6 short:h-12">
+    <div className="flex items-center gap-3 whitespace-nowrap">
+      <Image
+        src={asset("owner3.webp")}
+        alt="Max Kononchuk"
+        width={56}
+        height={56}
+        loading="eager"
+        draggable={false}
+        className="h-10 w-10 rounded-md object-cover md:h-14 md:w-14 short:h-9 short:w-9"
+      />
+      <div className="flex flex-col gap-1">
+        <Label className="text-sm opacity-75 md:text-base">Max Kononchuk</Label>
+        <Label className="text-xs opacity-55 md:text-sm short:hidden">Software developer</Label>
       </div>
+    </div>
 
-      <div
-        className="flex w-27.5 h-10 max-md:w-22 max-md:h-8 items-center justify-center
-                      justify-self-center relative 
-                      border-[1] border-[#3b3340] bg-[#3b334050] 
-                      rounded-sm gap-2"
-      >
-        <div className="w-2.25 h-2 max-md:w-1.5 max-md:h-1.5 bg-[#1FAC71] rounded-full opacity-75"></div>
-        <Label className="text-center text-md max-md:text-xs">Available</Label>
-        <button
-          className="absolute inset-0 w-full h-full outline-0 cursor-pointer"
-          onClick={() => console.log("yiooo")}
-        />
-      </div>
+    <div className="flex h-8 items-center justify-center gap-2 justify-self-center rounded-sm border border-[#3b3340] bg-[#3b334050] px-3 md:h-10">
+      <span className="status-dot h-2 w-2 rounded-full bg-[#1FAC71]" />
+      <Label className="text-xs md:text-base">Available</Label>
+    </div>
 
-      <div className="flex items-center justify-end opacity-90 max-md:hidden">
-        <img
-          draggable={false}
-          src="./images/clock-3.svg"
-          alt=""
-          className="mr-2"
-        />
-        {(() => {
-          const now = new Date();
-          const day = now
-            .toLocaleString("en-US", { weekday: "long" })
-            .slice(0, 3);
-          const month = now
-            .toLocaleString("en-US", { month: "long" })
-            .slice(0, 3);
-          const time = now.toLocaleString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          });
-
-          return (
-            <Label className="text-lg font-light max-md:text-xs">
-              {day}, {month}, {time}
-            </Label>
-          );
-        })()}
-      </div>
-    </motion.header>
-  );
-};
+    <div className="hidden items-center justify-end gap-2 opacity-90 md:flex">
+      <Icon file="clock-3.svg" />
+      <Clock />
+    </div>
+  </header>
+);
 
 export default Header;

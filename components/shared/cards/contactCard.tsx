@@ -1,5 +1,6 @@
 "use client";
 
+import CloseButton from "@/components/shared/closeButton";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,7 @@ export const ContactCard: React.FC<Props> = ({ className, onClose }) => {
   return (
     <section
       className={cn(
-        "flex flex-col text-zinc-100 w-full max-w-4xl mx-auto p-3 sm:p-5 max-md:overflow-y-auto modal-bg",
+        "flex w-full min-h-0 flex-col p-3 sm:p-4 text-zinc-100 modal-bg",
         className,
       )}
     >
@@ -74,17 +75,10 @@ export const ContactCard: React.FC<Props> = ({ className, onClose }) => {
         <Label className="text-sm font-semibold tracking-widest uppercase text-zinc-400 sm:text-base">
           Contact
         </Label>
-        <button
-          className="w-8 h-8 flex justify-center bg-[#1a131f] border border-white/10 rounded-md items-center cursor-pointer transition-colors hover:bg-white/10"
-          onClick={onClose}
-          aria-label="Close modal"
-          {...stopDragProps}
-        >
-          <img src="/images/x.svg" alt="close" className="w-4 h-4" />
-        </button>
+        <CloseButton onClose={onClose} />
       </div>
 
-      <div className="flex flex-col bg-[#110c17]/60 rounded-xl p-5 sm:p-6 gap-6 flex-1 overflow-y-auto custom-scrollbar">        
+      <div className="flex flex-col bg-[#110c17]/60 rounded-xl p-5 sm:p-6 gap-6 flex-1 scroll-area">        
         <div className="flex flex-col gap-2 w-full shrink-0 text-left">
           <Label className="text-2xl sm:text-3xl font-medium tracking-tight text-zinc-100">
             Let's get in touch
@@ -100,18 +94,24 @@ export const ContactCard: React.FC<Props> = ({ className, onClose }) => {
           <div className="flex flex-col sm:flex-row gap-4 w-full">
             <input
               type="text"
+              name="name"
+              autoComplete="name"
+              aria-label="Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               {...stopDragProps}
-              className="w-full sm:w-1/2 p-3 text-sm focus:outline-none rounded-lg bg-[#17111c] text-zinc-100 border border-white/5 focus:border-white/20 transition-all placeholder:text-zinc-600"
+              className="w-full sm:w-1/2 p-3 text-base sm:text-sm focus:outline-none rounded-lg bg-[#17111c] text-zinc-100 border border-white/5 focus:border-white/20 transition-all placeholder:text-zinc-600"
               placeholder="Name"
             />
             <input
               type="email"
+              name="email"
+              autoComplete="email"
+              aria-label="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               {...stopDragProps}
-              className="w-full sm:w-1/2 p-3 text-sm focus:outline-none rounded-lg bg-[#17111c] text-zinc-100 border border-white/5 focus:border-white/20 transition-all placeholder:text-zinc-600"
+              className="w-full sm:w-1/2 p-3 text-base sm:text-sm focus:outline-none rounded-lg bg-[#17111c] text-zinc-100 border border-white/5 focus:border-white/20 transition-all placeholder:text-zinc-600"
               placeholder="Email"
             />
           </div>
@@ -120,7 +120,8 @@ export const ContactCard: React.FC<Props> = ({ className, onClose }) => {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             {...stopDragProps}
-            className="w-full h-32 sm:h-40 resize-none border border-white/5 bg-[#17111c] cursor-text focus:outline-none rounded-lg p-3 text-sm focus:border-white/20 transition-all placeholder:text-zinc-600"
+            className="w-full h-32 sm:h-40 resize-none border border-white/5 bg-[#17111c] cursor-text focus:outline-none rounded-lg p-3 text-base sm:text-sm focus:border-white/20 transition-all placeholder:text-zinc-600"
+            aria-label="Message"
             placeholder="Message"
             draggable={false}
           />

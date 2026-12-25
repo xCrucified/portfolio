@@ -1,3 +1,5 @@
+import CloseButton from "@/components/shared/closeButton";
+import Icon from "@/components/shared/icon";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/imports";
 import React from "react";
@@ -11,7 +13,7 @@ export const ResumeCard: React.FC<Props> = ({ className, onClose }) => {
   return (
     <section
       className={cn(
-        "flex flex-col md:min-w-105 md:h-[34vh] max-md:h-auto max-md:max-h-[55vh] text-zinc-100 p-3 sm:p-4 md:overflow-hidden max-md:overflow-y-auto min-h-0 modal-bg",
+        "flex w-full min-h-0 flex-col p-3 sm:p-4 text-zinc-100 modal-bg",
         className
       )}
     >
@@ -19,19 +21,13 @@ export const ResumeCard: React.FC<Props> = ({ className, onClose }) => {
         <Label className="text-sm font-semibold tracking-widest uppercase text-zinc-400 sm:text-base">
           Resume
         </Label>
-        <button
-          className="w-7 h-7 sm:w-8 sm:h-8 border border-white/20 flex justify-center bg-[#1a131f] rounded-md items-center cursor-pointer transition-colors hover:bg-white/5"
-          onClick={onClose}
-          aria-label="Close modal"
-        >
-          <img draggable={false} src="/images/x.svg" alt="close" className="w-4 h-4" />
-        </button>
+        <CloseButton onClose={onClose} />
       </div>
 
-      <div className="flex flex-col items-center justify-center bg-[#110c17]/60 w-full h-full rounded-xl p-4 sm:p-6 text-center overflow-y-auto custom-scrollbar flex-1 min-h-0">
+      <div className="flex flex-col items-center justify-center bg-[#110c17]/60 w-full h-full rounded-xl p-4 sm:p-6 text-center scroll-area flex-1 min-h-0">
         <div className="max-w-md flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center border border-white/10">
-            <img src="/images/resume.svg" alt="resume" className="w-6 h-6 opacity-80" />
+            <Icon file="resume.svg" className="opacity-80" />
           </div>
           <div className="flex flex-col gap-1">
             <h3 className="text-base sm:text-lg font-medium text-zinc-100">Curriculum Vitae</h3>
